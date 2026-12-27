@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net"
+	"strings"
 )
 
 func main() {
@@ -29,13 +30,27 @@ func main() {
 			fmt.Println(err)
 			return
 		}
-		//тут мы типо пишим ответ клинту через метод врайт отвечат просто ок
-		_ = val
-		writer := NewWriter(conn)
-		err = writer.Write(Value{typ: "string", str: "OK"})
-		if err != nil {
-			return
+
+		if val.typ != "array" {
+			fmt.Println("Invalid request, expected array")
+			continue
 		}
+		if len(val.array) <= 2 {
+			fmt.Println("Invalid request, expected array length > 0")
+			continue
+		}
+		command := strings.ToUpper(val.array[0].bulk)
+		arg := val.array[1:]
+		writer := NewWriter(conn)
+		handl, ok := Handlers[command]
+		if !ok {
+			fmt.Println("Invalid command: ", command)
+			writer.Write(Value{typ: "string", str: ""})
+			continue
+		}
+		result := handl(arg)
+		writer.Write(result)
+
 	}
 
 }
